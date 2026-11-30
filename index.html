@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" id="themeColor" content="#eadcff">
+<title>A question for you</title>
+<style>
+  /* ===== COLORS: change these to restyle the whole page ===== */
+  :root {
+    --bg-1: #eadcff;        /* lilac */
+    --bg-2: #ffd6e8;        /* rose */
+    --bg-3: #ffe6d5;        /* peach */
+    --ink: #3b1f4f;         /* deep plum text */
+    --card: rgba(255, 255, 255, .72);
+    --accent-1: #8e5cf0;    /* purple */
+    --accent-2: #e0559c;    /* pink */
+    --soft: #efe6fb;        /* No button, reply chips */
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+             env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    background:
+      radial-gradient(circle at 15% 20%, rgba(142, 92, 240, .25), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(224, 85, 156, .22), transparent 45%),
+      linear-gradient(160deg, var(--bg-1), var(--bg-2) 55%, var(--bg-3));
+    color: var(--ink);
+    font-family: system-ui, Roboto, "Segoe UI", Arial, sans-serif;
+    touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+  }
+  .card {
+    background: rgba(255, 255, 255, .85);
+    background: var(--card);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    width: min(440px, 90%);
+    max-height: 92vh; max-height: 92dvh; overflow-y: auto;
+    padding: 28px 22px; border-radius: 30px; text-align: center;
+    border: 1px solid rgba(255, 255, 255, .8);
+    box-shadow: 0 20px 50px rgba(142, 92, 240, .22);
+    position: relative; z-index: 2;
+  }
+  img {
+    width: min(170px, 40vw); height: min(170px, 40vw); object-fit: cover;
+    border-radius: 50%; border: 6px solid #fff; margin-bottom: 16px;
+    box-shadow: 0 8px 22px rgba(142, 92, 240, .28);
+  }
+  h1 { font-size: clamp(1.5rem, 6vw, 2rem); margin: 0 0 10px; line-height: 1.2; }
+  p { line-height: 1.5; margin: 0 0 22px; }
+  .buttons {
+    display: flex; gap: 14px; justify-content: center;
+    align-items: center; min-height: 90px;
+  }
+  button {
+    font: inherit; font-weight: bold; border: 0; cursor: pointer;
+    padding: 14px 30px; border-radius: 999px; min-height: 48px;
+    transition: transform .15s;
+  }
+  #yes, .primary {
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(224, 85, 156, .4);
+  }
+  #no { background: var(--soft); color: var(--ink); z-index: 5; }
+  #yayMessage { white-space: pre-line; }
+  .hidden { display: none; }
+
+  /* reasons cards */
+  .reason {
+    background: rgba(255, 255, 255, .8); border: 1px dashed #c9b3f5;
+    border-radius: 18px; padding: 16px 14px; margin-bottom: 10px;
+    cursor: pointer; color: var(--accent-1); font-weight: bold;
+  }
+  .reason.open { color: var(--ink); font-weight: normal; border-style: solid; background: #fff; }
+
+  /* chat-style date page */
+  #date h1 { font-size: clamp(1.3rem, 5vw, 1.6rem); }
+  .chat-head { font-size: .85rem; opacity: .7; margin: -4px 0 14px; }
+  #chat { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; text-align: left; }
+  .bubble {
+    max-width: 86%; padding: 10px 14px; border-radius: 18px;
+    line-height: 1.4; white-space: pre-line;
+    animation: pop .25s ease;
+  }
+  .him { align-self: flex-start; background: #fff; border-bottom-left-radius: 6px; box-shadow: 0 2px 8px rgba(142, 92, 240, .12); }
+  .her { align-self: flex-end; color: #fff; border-bottom-right-radius: 6px;
+         background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); }
+  .typing { display: flex; gap: 5px; padding: 14px 16px; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: #b9a3e8; animation: blink 1s infinite; }
+  .typing span:nth-child(2) { animation-delay: .2s; }
+  .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  #replies { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .reply {
+    background: var(--soft); color: var(--ink); border: 2px solid #d9c2ff;
+    padding: 10px 16px; min-height: 44px;
+  }
+  .reply.main { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: #fff; border-color: transparent; }
+  .row { display: flex; gap: 8px; width: 100%; }
+  .textin {
+    flex: 1; min-width: 0; padding: 12px 14px; font: inherit; color: var(--ink);
+    border: 1px solid #d9c2ff; border-radius: 999px; background: #fff;
+    user-select: text; -webkit-user-select: text;
+  }
+  /* sorting quiz */
+  .progress { font-size: .85rem; opacity: .7; margin-bottom: 8px; }
+  .qtext { font-weight: bold; font-size: 1.1rem; line-height: 1.4; margin: 0 0 16px; }
+  .qopt { display: block; width: 100%; margin: 0 0 10px; }
+  .house {
+    background: #fff; border-radius: 22px; padding: 22px 18px; margin-bottom: 18px;
+    box-shadow: 0 6px 18px rgba(142, 92, 240, .15); animation: pop .35s ease;
+  }
+  .house .big { font-size: 2.6rem; line-height: 1; margin-bottom: 8px; }
+  .house h2 { margin: 0 0 8px; font-size: 1.4rem; }
+  .house p { margin: 0; }
+  .foot { font-size: .85rem; opacity: .75; margin: -8px 0 18px; }
+  #waLink { color: var(--accent-1); font-weight: bold; }
+
+  /* ===== PAGE THEMES (the page switches theme automatically) ===== */
+
+  /* Harry Potter style: the Sorting Hat quiz */
+  body[data-theme="magic"] {
+    --ink: #3a2413; --card: rgba(246, 232, 196, .97);
+    --accent-1: #7a1f2b; --accent-2: #b8862b; --soft: #f9efd0;
+    font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+    background:
+      radial-gradient(circle at 82% 12%, rgba(255, 244, 200, .9) 0, rgba(255, 244, 200, .35) 3%, transparent 14%),
+      linear-gradient(180deg, #070c26, #14225a 55%, #2a1d52);
+  }
+  body[data-theme="magic"] .card {
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .45), transparent 60%),
+      linear-gradient(#f4e5ba, #e9d29c);
+    border: 2px solid #b8862b;
+    outline: 2px solid rgba(122, 31, 43, .35); outline-offset: -9px;
+    box-shadow: inset 0 0 40px rgba(120, 80, 20, .28),
+                0 0 0 4px rgba(201, 162, 74, .25),
+                0 0 40px rgba(255, 200, 90, .25),
+                0 20px 50px rgba(0, 0, 0, .5);
+  }
+  body[data-theme="magic"] h1 { letter-spacing: .5px; color: #5a1420; text-shadow: 0 1px 0 rgba(255, 255, 255, .45); }
+  #magic h1::after { content: "✦ ✧ ✦"; display: block; font-size: .9rem; color: #b8862b; letter-spacing: 6px; margin-top: 6px; }
+  body[data-theme="magic"] .reply:hover { background: #fff6d6; transform: translateY(-1px); }
+  body[data-theme="magic"] .reply { background: #f9efd0; border-color: #c9a24a; color: #3a2413; }
+  body[data-theme="magic"] .primary {
+    color: #fff3cf; border: 2px solid #d4a94a; box-shadow: 0 8px 20px rgba(0, 0, 0, .35);
+  }
+  .house { color: var(--ink); }
+  .house[data-house="G"] { background: linear-gradient(160deg, #8a1f2d, #3d0f16); color: #f3d27a; }
+  .house[data-house="S"] { background: linear-gradient(160deg, #1f5a3a, #0f2f20); color: #dfe6e9; }
+  .house[data-house="R"] { background: linear-gradient(160deg, #1d3f7a, #0f2147); color: #e8c97c; }
+  .house[data-house="H"] { background: linear-gradient(160deg, #f5c93a, #cf9c1a); color: #2b2210; }
+
+  /* Moving things in the magic theme */
+  #magicFx { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; display: none; }
+  body[data-theme="magic"] #magicFx { display: block; }
+  #castle { position: absolute; left: 0; bottom: 0; width: 100%; height: 30vh; }
+  #castle .win { fill: #ffd36b; animation: win 3s ease-in-out infinite; }
+  @keyframes win { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+  .star { position: absolute; background: #fff; border-radius: 50%; animation: twinkle 3s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+  .candle {
+    position: absolute; width: 10px; height: 34px; border-radius: 2px;
+    background: linear-gradient(90deg, #e6d9b5, #fff7df, #dccb9c);
+    animation: bob 4s ease-in-out infinite;
+  }
+  .candle::before {
+    content: ""; position: absolute; left: 50%; top: -17px; width: 10px; height: 17px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at 50% 70%, #fff6c8 0, #ffcf4a 45%, rgba(255, 140, 0, 0) 72%);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    box-shadow: 0 0 14px 6px rgba(255, 190, 70, .4);
+    animation: flicker .5s ease-in-out infinite alternate;
+  }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes flicker { from { transform: translateX(-50%) scale(1, 1); } to { transform: translateX(-50%) scale(.9, 1.12); } }
+  #snitch { position: absolute; left: 0; top: 0; width: 46px; animation: fly 16s linear infinite; }
+  #snitch .wing { transform-box: view-box; }
+  #snitch .wl { transform-origin: 26px 15px; animation: flapL .18s ease-in-out infinite alternate; }
+  #snitch .wr { transform-origin: 34px 15px; animation: flapR .18s ease-in-out infinite alternate; }
+  @keyframes flapL { from { transform: rotate(-22deg); } to { transform: rotate(12deg); } }
+  @keyframes flapR { from { transform: rotate(22deg); } to { transform: rotate(-12deg); } }
+  @keyframes fly {
+    0%   { transform: translate(-12vw, 60vh); }
+    12%  { transform: translate(22vw, 22vh); }
+    26%  { transform: translate(40vw, 48vh); }
+    40%  { transform: translate(62vw, 14vh); }
+    52%  { transform: translate(80vw, 40vh); }
+    62%  { transform: translate(112vw, 28vh); }
+    100% { transform: translate(112vw, 28vh); }
+  }
+  #owl { position: absolute; top: 14%; left: 0; font-size: 30px; animation: owl 26s linear infinite; animation-delay: 3s; }
+  @keyframes owl {
+    0%   { transform: translate(-10vw, 0); }
+    55%  { transform: translate(110vw, 9vh); }
+    100% { transform: translate(110vw, 9vh); }
+  }
+  #shoot {
+    position: absolute; top: 8%; left: 78%; width: 90px; height: 2px; opacity: 0;
+    background: linear-gradient(90deg, #fff, transparent);
+    transform: rotate(28deg); animation: shoot 9s ease-in infinite;
+  }
+  @keyframes shoot {
+    0% { transform: rotate(28deg) translateX(0); opacity: 0; }
+    2% { opacity: 1; }
+    9% { transform: rotate(28deg) translateX(-320px); opacity: 0; }
+    100% { transform: rotate(28deg) translateX(-320px); opacity: 0; }
+  }
+  .spark { position: fixed; pointer-events: none; z-index: 9; font-size: 14px; animation: spark .8s ease-out forwards; }
+  @keyframes spark { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; } }
+
+  .beat { display: inline-block; font-size: 2.2rem; line-height: 1; margin-bottom: 6px; animation: heartbeat 1.3s ease-in-out infinite; }
+  .beat.small { font-size: 1.6rem; margin: 12px 0 0; }
+  @keyframes heartbeat {
+    0%, 100% { transform: scale(1); } 14% { transform: scale(1.28); } 28% { transform: scale(1); }
+    42% { transform: scale(1.2); } 70% { transform: scale(1); }
+  }
+  .house .big { animation: glow 2.4s ease-in-out infinite; }
+  @keyframes glow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) {
+    #magicFx { display: none !important; } .spark { display: none; }
+    .beat, .house .big { animation: none; }
+  }
+
+  /* Love style: the date chat and the last page */
+  body[data-theme="love"] {
+    --ink: #5a1230; --card: rgba(255, 255, 255, .84);
+    --accent-1: #e11d48; --accent-2: #ff5c8a; --soft: #ffe3ec;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(225, 29, 72, .22), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(255, 92, 138, .28), transparent 45%),
+      linear-gradient(160deg, #ffe0ea, #ffb3c9 60%, #ffd2c2);
+  }
+  body[data-theme="love"] .card { border-color: #ffc2d4; box-shadow: 0 20px 50px rgba(225, 29, 72, .22); }
+  body[data-theme="love"] h1 { font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+  body[data-theme="love"] .reply, body[data-theme="love"] .textin { border-color: #ffb3c9; }
+  body[data-theme="love"] .him { box-shadow: 0 2px 10px rgba(225, 29, 72, .15); }
+  body[data-theme="love"] .typing span { background: #ff9ab8; }
+
+  #hearts { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; display: none; }
+  body[data-theme="love"] #hearts { display: block; }
+  #hearts span { position: absolute; bottom: -40px; opacity: 0; animation: rise linear infinite; }
+  @keyframes rise {
+    0% { transform: translateY(0) scale(.8); opacity: 0; }
+    10% { opacity: .9; }
+    100% { transform: translateY(-110vh) scale(1.1); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { #hearts { display: none !important; } }
+
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } .bubble, .typing span { animation: none; } }
+</style>
+</head>
+<body>
+<div id="magicFx">
+  <svg id="castle" viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <g fill="#060a1c">
+      <polygon points="20,140 20,62 35,30 50,62 50,140"/>
+      <rect x="70" y="82" width="40" height="58"/>
+      <rect x="70" y="76" width="6" height="8"/><rect x="82" y="76" width="6" height="8"/><rect x="94" y="76" width="6" height="8"/><rect x="104" y="76" width="6" height="8"/>
+      <rect x="110" y="94" width="150" height="46"/>
+      <polygon points="166,140 166,42 190,4 214,42 214,140"/>
+      <polygon points="266,140 266,58 285,24 304,58 304,140"/>
+      <polygon points="318,140 318,78 340,46 362,78 362,140"/>
+      <rect x="368" y="98" width="32" height="42"/>
+      <rect x="0" y="120" width="400" height="20"/>
+    </g>
+    <g class="wins">
+      <rect class="win" x="31" y="70" width="4" height="8" style="animation-delay:.2s"/>
+      <rect class="win" x="82" y="96" width="4" height="7" style="animation-delay:1.1s"/>
+      <rect class="win" x="124" y="106" width="4" height="7" style="animation-delay:.6s"/>
+      <rect class="win" x="150" y="106" width="4" height="7" style="animation-delay:1.8s"/>
+      <rect class="win" x="188" y="60" width="4" height="9" style="animation-delay:.9s"/>
+      <rect class="win" x="188" y="90" width="4" height="9" style="animation-delay:2.2s"/>
+      <rect class="win" x="232" y="106" width="4" height="7" style="animation-delay:1.4s"/>
+      <rect class="win" x="283" y="72" width="4" height="8" style="animation-delay:.4s"/>
+      <rect class="win" x="338" y="92" width="4" height="8" style="animation-delay:2.5s"/>
+      <rect class="win" x="380" y="110" width="4" height="7" style="animation-delay:1.6s"/>
+    </g>
+  </svg>
+  <div id="shoot"></div>
+  <span id="owl">🦉</span>
+  <svg id="snitch" viewBox="0 0 60 30" aria-hidden="true">
+    <g class="wing wl"><path d="M26 15 C14 2 4 4 2 8 C8 10 16 14 26 15Z" fill="#efe9d2" opacity=".92"/></g>
+    <g class="wing wr"><path d="M34 15 C46 2 56 4 58 8 C52 10 44 14 34 15Z" fill="#efe9d2" opacity=".92"/></g>
+    <circle cx="30" cy="15" r="6" fill="#d4a62a" stroke="#fff1b8" stroke-width=".8"/>
+  </svg>
+</div>
+<div id="hearts"></div>
+<canvas id="confetti"></canvas>
+
+<div class="card" id="card">
+
+  <!-- Page 1: the question -->
+  <div id="ask" class="screen">
+    <img id="photo" alt="">
+    <h1 id="title"></h1>
+    <p id="message"></p>
+    <div class="buttons">
+      <button id="yes">Yes 💖</button>
+      <button id="no">No</button>
+    </div>
+  </div>
+
+  <!-- Page 2: after Yes -->
+  <div id="yay" class="screen hidden">
+    <img id="yayPhoto" alt="">
+    <h1 id="yayTitle"></h1>
+    <p id="yayMessage"></p>
+    <p class="foot hidden" id="notifyNote"></p>
+    <button class="primary" id="toReasons">Next 💌</button>
+  </div>
+
+  <!-- Page 3: reasons -->
+  <div id="reasons" class="screen hidden">
+    <h1 id="reasonsTitle"></h1>
+    <p id="reasonsIntro"></p>
+    <div id="reasonList"></div>
+    <button class="primary" id="toMagic">Next ✨</button>
+  </div>
+
+  <!-- Page 3b: Sorting Hat quiz -->
+  <div id="magic" class="screen hidden">
+    <h1 id="magicTitle"></h1>
+    <p id="magicIntro"></p>
+    <div id="quiz"></div>
+  </div>
+
+  <!-- Page 4: first date (chat style) -->
+  <div id="date" class="screen hidden">
+    <div class="beat">❤️</div>
+    <h1 id="dateTitle"></h1>
+    <div class="chat-head" id="chatHead"></div>
+    <div id="chat"></div>
+    <div id="replies"></div>
+  </div>
+
+  <!-- Page 5: done -->
+  <div id="sent" class="screen hidden">
+    <div class="beat">💖</div>
+    <h1 id="sentTitle"></h1>
+    <p id="sentMessage"></p>
+    <p><a id="waLink" href="#" target="_blank" rel="noopener">WhatsApp didn't open? Tap here</a></p>
+  </div>
+
+</div>
+
+<script>
+/* ===== EDIT ONLY THIS PART ===== */
+const CONFIG = {
+  herName: "Komal💖...",
+  yourName: "Aditya",
+  question: "I want you to be forever mine💕. Will you be my girlfriend?",
+  message: "You make me incredibly happy🥰. I want to be exclusive with you and I want to make you my girlfriend and see where this journey takes us.",
+  photo: "photo.jpg",        // first photo (leave "" for no photo)
+  yayPhoto: "photo2.jpg",    // photo after she clicks Yes (leave "" for no photo)
+  yayTitle: "So... its really us now. ❤️",
+  yayMessage: "Out of all the possibilities I had in my head, this was always the one I secretly hoped for. And now its real. ❤️\n\nI will love you more than yesterday, and somehow less than tomorrow. ❤️♾️",
+
+  /* Page 3: reasons (add or remove lines freely) */
+  reasonsTitle: "Why I like you 💜",
+  reasonsIntro: "Tap each card to open it.",
+  reasons: [
+    "That smile of yours... somehow it stays in my mind longer than it should. 🥹",
+    "I can talk to you about the most random things and still enjoy every second of it.",
+    "The more I get to know you, the more I realize there's always something new to adore about you. 🥰",
+    "There's a comfort in your presence that makes me want to stay around you just a little longer. ❤️",
+    "Seeing you happy genuinely makes me happy too, probably more than you'll ever know. 💗"
+  ],
+
+  /* Page 3b: Sorting Hat quiz (Harry Potter) */
+  sorting: {
+    title: "A little magic ✨",
+    intro: "Before our date, the Sorting Hat has three questions for you...",
+    questions: [
+      { q: "It's a free Saturday. What sounds perfect?", a: [
+        { t: "A spontaneous adventure somewhere new", h: "G" },
+        { t: "Working on a big goal I'm proud of", h: "S" },
+        { t: "A new book and a quiet corner", h: "R" },
+        { t: "Cozy food with my favourite people", h: "H" } ] },
+      { q: "What do you value most in a person?", a: [
+        { t: "Courage", h: "G" },
+        { t: "Ambition", h: "S" },
+        { t: "Curiosity and wit", h: "R" },
+        { t: "Loyalty and kindness", h: "H" } ] },
+      { q: "Which evening sounds perfect to you?", a: [
+        { t: "Chasing a sunset on a rooftop or a hilltop, then deciding where to eat on the way", h: "G" },
+        { t: "A nice dinner, dressed up, talking about big dreams", h: "S" },
+        { t: "Wandering a bookstore, then reading side by side in a café", h: "R" },
+        { t: "A late-night street food run, laughing the whole way", h: "H" } ] }
+    ],
+    houses: {
+      G: { emoji: "🦁", name: "Gryffindor", text: "Brave heart! No wonder you were bold enough to say yes to me 😄" },
+      S: { emoji: "🐍", name: "Slytherin", text: "Ambitious and sharp. And clearly you made the best possible choice: me 😌" },
+      R: { emoji: "🦅", name: "Ravenclaw", text: "Curious mind and a true bookworm. I could listen to you talk about stories for hours 📚" },
+      H: { emoji: "🦡", name: "Hufflepuff", text: "Kind and loyal, the best kind of person. I'm a lucky guy 🥹" }
+    },
+    resultLead: "The Sorting Hat says:",
+    nextBtn: "Next 🗓️"
+  },
+
+  /* Page 4: first date (looks like a chat with you) */
+  dateTitle: "Our first date 🌸",
+  whatsappNumber: "917383883527",   // your number with country code, digits only
+  /* Live pings: you get a phone notification for each pick (via ntfy.sh). Set "" to turn off. */
+  ntfyTopic: "k28-adi-p0pa5pbq0w9yyv",
+  notifyNote: "P.S. I get a little ping for each thing you pick, so choose wisely 😉",
+  dateOptions: [
+    "☕ Coffee and a long chat",
+    "🎬 Movie night",
+    "🍜 Street food walk",
+    "🪄 Harry Potter shopping trip",
+    "⚡ Harry Potter movie marathon",
+    "📚 Bookstore date: we pick books for each other"
+  ],
+  bookOptions: ["🐉 Fourth Wing", "🔥 Iron Flame", "🌩️ Onyx Storm", "⚡ A Harry Potter re-read"],
+  timeOptions: ["☀️ Morning", "🌤️ Afternoon", "🌆 Evening", "🌙 Night"],
+  chat: {
+    intro:   "Okay, so now that we're us... I have to take you out properly 😄",
+    whereQ:  "Where should I take you?",
+    other:   "✍️ Something else",
+    otherQ:  "Ooh, tell me! What do you have in mind? 👀",
+    otherPh: "Type your idea...",
+    dayQ:    "Love that 😍 Which day works for you?",
+    anotherDay: "📅 Another day",
+    dayOtherQ:  "No problem! Which day?",
+    dayOtherPh: "e.g. next Sunday",
+    timeQ:   "And what time feels right?",
+    shopQ:   "Diagon Alley rule: you pick ONE thing and I'll buy it for you. What will it be? 🪄",
+    shopOptions: ["🪄 A wand", "📖 A Harry Potter book", "🧣 A house scarf", "🦉 Surprise me"],
+    noteQ:   "Last one: anything you want me to know? A craving, a wish, a rule? 💭",
+    notePh:  "Type here...",
+    skip:    "Nothing, surprise me 😄",
+    send:    "Send",
+    outro:   "Perfect. I'm already excited 🥹 Here's our plan:",
+    sendBtn: "Send our plan to Aditya 💬",
+    bookQ:   "Important question 📖 Which book do we read together first?",
+    bookOther: "📚 I'll pick my own",
+    bookOtherQ: "Ooh, what's your pick? 👀",
+    bookOtherPh: "Type the book name..."
+  },
+
+  /* Page 5 */
+  sentTitle: "The owl delivered it! 🦉💜",
+  sentMessage: "I got your plan. It's going to be a really magical day."
+};
+/* =============================== */
+
+const $ = id => document.getElementById(id);
+
+/* ---- Live pings to Aditya's phone (ntfy.sh) ---- */
+function ping(text) {
+  if (!CONFIG.ntfyTopic) return;
+  try {
+    fetch("https://ntfy.sh/" + CONFIG.ntfyTopic, {
+      method: "POST",
+      mode: "no-cors",          // fire and forget: never blocks or breaks the page
+      keepalive: true,
+      body: text
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+/* ---- Fill in the text ---- */
+$("title").textContent = CONFIG.herName + ", " + CONFIG.question;
+$("message").textContent = CONFIG.message;
+$("yayTitle").textContent = CONFIG.yayTitle;
+$("yayMessage").textContent = CONFIG.yayMessage + " - " + CONFIG.yourName;
+$("reasonsTitle").textContent = CONFIG.reasonsTitle;
+$("reasonsIntro").textContent = CONFIG.reasonsIntro;
+$("dateTitle").textContent = CONFIG.dateTitle;
+$("chatHead").textContent = "Chat with " + CONFIG.yourName + " 💬";
+$("magicTitle").textContent = CONFIG.sorting.title;
+if (CONFIG.ntfyTopic && CONFIG.notifyNote) {
+  $("notifyNote").textContent = CONFIG.notifyNote;
+  $("notifyNote").classList.remove("hidden");
+}
+ping("👀 She opened the page");
+$("magicIntro").textContent = CONFIG.sorting.intro;
+$("sentTitle").textContent = CONFIG.sentTitle;
+$("sentMessage").textContent = CONFIG.sentMessage;
+
+if (CONFIG.photo) { $("photo").src = CONFIG.photo; }
+else { $("photo").style.display = "none"; }
+
+if (CONFIG.yayPhoto) { $("yayPhoto").src = CONFIG.yayPhoto; }
+else { $("yayPhoto").style.display = "none"; }
+
+/* ---- Switch between pages ---- */
+const THEMES = { magic: "magic", date: "love", sent: "love" };
+const BAR_COLORS = { magic: "#0a1030", love: "#ffb3c9", "": "#eadcff" };
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.add("hidden"));
+  $(id).classList.remove("hidden");
+  const theme = THEMES[id] || "";
+  document.body.dataset.theme = theme;
+  $("themeColor").setAttribute("content", BAR_COLORS[theme]);
+  $("card").scrollTop = 0;
+}
+
+/* stars + floating candles for the magic theme */
+(function makeMagic() {
+  const fx = $("magicFx");
+  for (let i = 0; i < 40; i++) {
+    const st = document.createElement("span");
+    st.className = "star";
+    const size = 1 + Math.random() * 2;
+    st.style.width = st.style.height = size + "px";
+    st.style.left = Math.random() * 100 + "%";
+    st.style.top = Math.random() * 60 + "%";
+    st.style.animationDuration = (2 + Math.random() * 3) + "s";
+    st.style.animationDelay = (Math.random() * 3) + "s";
+    fx.appendChild(st);
+  }
+  for (let i = 0; i < 8; i++) {
+    const c = document.createElement("div");
+    c.className = "candle";
+    c.style.left = (4 + i * 12 + Math.random() * 6) + "%";
+    c.style.top = (4 + Math.random() * 26) + "%";
+    c.style.animationDuration = (3.5 + Math.random() * 2.5) + "s";
+    c.style.animationDelay = (Math.random() * 3) + "s";
+    fx.appendChild(c);
+  }
+})();
+
+function sparkle(x, y) {
+  const icons = ["✨", "⭐", "✦", "✧"];
+  for (let i = 0; i < 10; i++) {
+    const sp = document.createElement("span");
+    sp.className = "spark";
+    sp.textContent = icons[i % icons.length];
+    sp.style.left = x + "px";
+    sp.style.top = y + "px";
+    sp.style.setProperty("--dx", (Math.random() * 130 - 65) + "px");
+    sp.style.setProperty("--dy", (Math.random() * 130 - 65) + "px");
+    document.body.appendChild(sp);
+    setTimeout(() => sp.remove(), 850);
+  }
+}
+
+/* floating hearts for the love theme (only animate while that theme is on) */
+(function makeHearts() {
+  const icons = ["💗", "❤️", "💕", "💖", "🩷"];
+  for (let i = 0; i < 14; i++) {
+    const h = document.createElement("span");
+    h.textContent = icons[i % icons.length];
+    h.style.left = Math.random() * 100 + "%";
+    h.style.fontSize = (14 + Math.random() * 16) + "px";
+    h.style.animationDuration = (7 + Math.random() * 7) + "s";
+    h.style.animationDelay = (Math.random() * 8) + "s";
+    $("hearts").appendChild(h);
+  }
+})();
+
+/* ---- Page 1: the No button always runs away ---- */
+const yes = $("yes"), no = $("no");
+let yesScale = 1, noPinged = false;
+no.tabIndex = -1;
+
+function dodge(e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  if (!noPinged) { noPinged = true; ping("😄 She is chasing the No button"); }
+  // Move No out of the glass card so "fixed" works on the whole screen
+  if (no.parentElement !== document.body) document.body.appendChild(no);
+  const pad = 16;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const maxX = Math.max(pad, vw - no.offsetWidth - pad);
+  const maxY = Math.max(pad, vh - no.offsetHeight - pad);
+  no.style.position = "fixed";
+  no.style.left = (pad + Math.random() * (maxX - pad)) + "px";
+  no.style.top = (pad + Math.random() * (maxY - pad)) + "px";
+  yesScale = Math.min(yesScale + 0.08, 1.8);   // Yes grows, max 1.8x
+  yes.style.transform = "scale(" + yesScale + ")";
+}
+["pointerdown", "mouseenter", "click", "focus"]
+  .forEach(ev => no.addEventListener(ev, dodge, { passive: false }));
+
+yes.addEventListener("click", () => {
+  ping("💖 She clicked YES!");
+  no.style.display = "none";
+  show("yay");
+  burst();
+});
+
+/* ---- Page 2 -> 3 -> 4 ---- */
+$("toReasons").addEventListener("click", () => show("reasons"));
+
+let quizStarted = false, chatStarted = false, sortedHouse = "";
+$("toMagic").addEventListener("click", () => {
+  show("magic");
+  if (!quizStarted) { quizStarted = true; runQuiz(); }
+});
+
+function goDate() {
+  show("date");
+  if (!chatStarted) { chatStarted = true; startChat(); }
+}
+
+/* ---- Page 3b: Sorting Hat quiz ---- */
+function runQuiz() {
+  const S = CONFIG.sorting;
+  const box = $("quiz");
+  const score = { G: 0, S: 0, R: 0, H: 0 };
+  let i = 0;
+
+  function render() {
+    box.innerHTML = "";
+    if (i >= S.questions.length) { result(); return; }
+    const q = S.questions[i];
+    const prog = document.createElement("div");
+    prog.className = "progress";
+    prog.textContent = "Question " + (i + 1) + " of " + S.questions.length;
+    const qt = document.createElement("p");
+    qt.className = "qtext";
+    qt.textContent = q.q;
+    box.appendChild(prog);
+    box.appendChild(qt);
+    q.a.forEach(opt => {
+      const b = document.createElement("button");
+      b.className = "reply qopt";
+      b.textContent = opt.t;
+      b.addEventListener("click", ev => { sparkle(ev.clientX, ev.clientY); ping("🪄 Quiz Q" + (i + 1) + ": " + opt.t); score[opt.h]++; i++; render(); });
+      box.appendChild(b);
+    });
+    $("card").scrollTop = 0;
+  }
+
+  function result() {
+    const top = Object.keys(score).reduce((a, b) => score[b] > score[a] ? b : a);
+    const H = S.houses[top];
+    sortedHouse = H.emoji + " " + H.name;
+    ping("🏰 Sorted into " + sortedHouse);
+    const card = document.createElement("div");
+    card.className = "house";
+    card.dataset.house = top;
+    card.innerHTML = '<div class="big"></div><h2></h2><p></p><div class="beat small">❤️</div>';
+    card.querySelector(".big").textContent = H.emoji;
+    card.querySelector("h2").textContent = S.resultLead + " " + H.name + "!";
+    card.querySelector("p").textContent = H.text;
+    const next = document.createElement("button");
+    next.className = "primary";
+    next.textContent = S.nextBtn;
+    next.addEventListener("click", goDate);
+    box.appendChild(card);
+    box.appendChild(next);
+    burst();
+    $("card").scrollTop = 0;
+  }
+
+  render();
+}
+
+/* ---- Page 3: tap-to-open reason cards ---- */
+CONFIG.reasons.forEach(text => {
+  const card = document.createElement("div");
+  card.className = "reason";
+  card.textContent = "Tap to open 💌";
+  card.addEventListener("click", () => {
+    ping("💌 Opened reason: " + text);
+    card.textContent = text;
+    card.classList.add("open");
+  });
+  $("reasonList").appendChild(card);
+});
+
+/* ---- Page 4: chat-style date planning ---- */
+const chatBox = $("chat"), replies = $("replies");
+const scrollDown = () => { $("card").scrollTop = $("card").scrollHeight; };
+
+function bubble(text, who) {
+  const d = document.createElement("div");
+  d.className = "bubble " + who;
+  d.textContent = text;
+  chatBox.appendChild(d);
+  scrollDown();
+}
+
+function say(text) {                       // his message, with typing dots first
+  return new Promise(resolve => {
+    const t = document.createElement("div");
+    t.className = "bubble him typing";
+    t.innerHTML = "<span></span><span></span><span></span>";
+    chatBox.appendChild(t);
+    scrollDown();
+    setTimeout(() => { t.remove(); bubble(text, "him"); resolve(); }, 900);
+  });
+}
+
+function choose(options) {                 // her tap-to-reply buttons
+  return new Promise(resolve => {
+    replies.innerHTML = "";
+    options.forEach(opt => {
+      const b = document.createElement("button");
+      b.className = "reply";
+      b.textContent = opt;
+      b.addEventListener("click", () => {
+        replies.innerHTML = "";
+        bubble(opt, "her");
+        resolve(opt);
+      });
+      replies.appendChild(b);
+    });
+    scrollDown();
+  });
+}
+
+function typeIn(placeholder, skipText) {   // her typed reply (skip is optional)
+  return new Promise(resolve => {
+    replies.innerHTML = "";
+    const row = document.createElement("div");
+    row.className = "row";
+    const input = document.createElement("input");
+    input.type = "text"; input.maxLength = 200;
+    input.className = "textin"; input.placeholder = placeholder;
+    const send = document.createElement("button");
+    send.className = "reply main"; send.textContent = CONFIG.chat.send;
+    const done = value => { replies.innerHTML = ""; if (value) bubble(value, "her"); resolve(value); };
+    send.addEventListener("click", () => { const v = input.value.trim(); if (v) done(v); });
+    input.addEventListener("keydown", e => { if (e.key === "Enter") send.click(); });
+    row.appendChild(input); row.appendChild(send);
+    replies.appendChild(row);
+    if (skipText) {
+      const skip = document.createElement("button");
+      skip.className = "reply"; skip.textContent = skipText;
+      skip.addEventListener("click", () => { replies.innerHTML = ""; bubble(skipText, "her"); resolve(""); });
+      replies.appendChild(skip);
+    }
+    scrollDown();
+  });
+}
+
+function nextDays() {                      // tomorrow + the next 5 days
+  const out = [];
+  for (let i = 1; i <= 6; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const label = i === 1 ? "Tomorrow" : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+    const full = d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+    out.push({ label, full });
+  }
+  return out;
+}
+
+async function startChat() {
+  const C = CONFIG.chat;
+  await say(C.intro);
+
+  // 1. where
+  await say(C.whereQ);
+  let where = await choose(CONFIG.dateOptions.concat(C.other));
+  if (where === C.other) {
+    await say(C.otherQ);
+    where = await typeIn(C.otherPh);
+  }
+  ping("📍 Date plan: " + where);
+
+  // 2. which day
+  await say(C.dayQ);
+  const days = nextDays();
+  const dayPick = await choose(days.map(d => d.label).concat(C.anotherDay));
+  let day;
+  if (dayPick === C.anotherDay) {
+    await say(C.dayOtherQ);
+    day = await typeIn(C.dayOtherPh);
+  } else {
+    day = days.find(d => d.label === dayPick).full;
+  }
+  ping("🗓️ Day: " + day);
+
+  // 3. what time
+  await say(C.timeQ);
+  const time = await choose(CONFIG.timeOptions);
+  ping("⏰ Time: " + time);
+
+  // 3b. Diagon Alley shopping pick
+  await say(C.shopQ);
+  const shop = await choose(C.shopOptions);
+  ping("🛍️ Shopping pick: " + shop);
+
+  // 3c. book to read together
+  await say(C.bookQ);
+  let book = await choose(CONFIG.bookOptions.concat(C.bookOther));
+  if (book === C.bookOther) {
+    await say(C.bookOtherQ);
+    book = await typeIn(C.bookOtherPh);
+  }
+  ping("📖 Book: " + book);
+  const house = sortedHouse;
+
+  // 4. anything else
+  await say(C.noteQ);
+  const note = await typeIn(C.notePh, C.skip);
+  ping("💭 Note: " + (note || "(nothing, surprise me)"));
+
+  // 5. summary + send
+  await say(C.outro);
+  let summary = "📍 " + where + "\n🗓️ " + day + ", " + time + "\n🏰 " + house + "\n🛍️ " + shop + "\n📖 " + book;
+  if (note) summary += "\n💭 " + note;
+  bubble(summary, "him");
+
+  let text = "I'm in for our first date! 💜\nPlan: " + where + "\nDay: " + day + ", " + time + "\nHouse: " + house + "\nShopping pick: " + shop + "\nBook: " + book;
+  if (note) text += "\nAlso: " + note;
+  const url = "https://wa.me/" + String(CONFIG.whatsappNumber).replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
+  $("waLink").href = url;
+
+  replies.innerHTML = "";
+  const go = document.createElement("button");
+  go.className = "primary"; go.textContent = C.sendBtn;
+  go.addEventListener("click", () => {
+    ping("✅ She tapped send on WhatsApp");
+    window.open(url, "_blank");
+    show("sent");
+    burst();
+  });
+  replies.appendChild(go);
+  scrollDown();
+}
+
+/* ---- Confetti ---- */
+const cv = $("confetti"), ctx = cv.getContext("2d");
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+function resize() {
+  cv.width = innerWidth * dpr;
+  cv.height = innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", resize); resize();
+let bits = [];
+
+function burst() {
+  const colors = ["#8e5cf0", "#e0559c", "#ffb3d1", "#ffd9a8", "#d9c2ff", "#ffffff"];
+  for (let i = 0; i < 140; i++) {
+    bits.push({
+      x: innerWidth / 2, y: innerHeight / 2.2,
+      vx: (Math.random() - 0.5) * 14, vy: Math.random() * -13 - 3,
+      s: Math.random() * 8 + 4, c: colors[i % colors.length],
+      r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3
+    });
+  }
+  requestAnimationFrame(tick);
+}
+
+function tick() {
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  bits.forEach(b => {
+    b.vy += 0.35; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+    ctx.save();
+    ctx.translate(b.x, b.y); ctx.rotate(b.r);
+    ctx.fillStyle = b.c;
+    ctx.fillRect(-b.s / 2, -b.s / 2, b.s, b.s * 0.6);
+    ctx.restore();
+  });
+  bits = bits.filter(b => b.y < innerHeight + 20);
+  if (bits.length) requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
